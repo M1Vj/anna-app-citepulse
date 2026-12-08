@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>CitePulse</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="masthead__name">
+      <img src="icon.svg" alt="" width="34" height="34">
+      <div>
+        <h1>CitePulse</h1>
+        <p>Citation, DOI &amp; retraction auditor</p>
+      </div>
+    </div>
+    <p class="masthead__status" id="status" role="status" data-state="pending">Connecting to Anna…</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="CitePulse sections">
+    <button type="button" role="tab" id="tab-references" data-tab="references" aria-controls="panel-references" aria-selected="true">Reference list</button>
+    <button type="button" role="tab" id="tab-verify" data-tab="verify" aria-controls="panel-verify" aria-selected="false" tabindex="-1">Single citation</button>
+    <button type="button" role="tab" id="tab-search" data-tab="search" aria-controls="panel-search" aria-selected="false" tabindex="-1">Search &amp; graph</button>
+    <button type="button" role="tab" id="tab-history" data-tab="history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Saved audits</button>
+  </nav>
+
+  <main id="main">
+    <section role="tabpanel" id="panel-references" aria-labelledby="tab-references" tabindex="0">
+      <form class="sheet" id="references-form" novalidate>
+        <label class="sheet__title" for="references-text">Paste a bibliography</label>
+        <p class="sheet__hint" id="references-hint">A numbered list, one reference per line, or entries separated by blank lines. APA, IEEE, Vancouver and bare DOIs are read. One audit covers up to 25 references.</p>
+        <textarea id="references-text" rows="8" spellcheck="false" autocomplete="off" aria-describedby="references-hint references-count"
+          placeholder="[1] LeCun, Y., Bengio, Y., &amp; Hinton, G. (2015). Deep learning. Nature, 521, 436–444. https://doi.org/10.1038/nature14539"></textarea>
+        <p class="sheet__count" id="references-count">Nothing pasted yet.</p>
+        <div class="samples" id="references-samples" role="group" aria-label="Add a sample reference">
+          <span class="samples__lead">Try a sample</span>
+        </div>
+        <div class="actions">
+          <button type="submit" class="button button--primary" id="references-run">Audit references</button>
+          <button type="button" class="button" id="references-clear">Clear</button>
+        </div>
+      </form>
+      <div class="output" id="references-output" aria-live="polite"></div>
+    </section>
+
+    <section role="tabpanel" id="panel-verify" aria-labelledby="tab-verify" tabindex="0" hidden>
+      <form class="sheet" id="verify-form" novalidate>
+        <p class="sheet__title" id="verify-title">Check one citation</p>
+        <p class="sheet__hint" id="verify-hint">Give a DOI, a title, or both. Add the author, year or venue you were told, and CitePulse compares each against the registry record.</p>
+        <div class="fields" role="group" aria-labelledby="verify-title" aria-describedby="verify-hint">
+          <label class="field field--wide"><span>DOI <small>or doi.org link</small></span>
+            <input id="verify-doi" name="doi" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="500" placeholder="10.1038/nature14539"></label>
+          <label class="field field--wide"><span>Claimed title <small>optional</small></span>
+            <input id="verify-claimed-title" name="title" type="text" autocomplete="off" maxlength="500"></label>
+          <label class="field field--wide"><span>Claimed authors <small>optional, separate with semicolons</small></span>
+            <input id="verify-authors" name="authors" type="text" autocomplete="off" maxlength="2000" placeholder="Yann LeCun; Yoshua Bengio"></label>
+          <label class="field"><span>Claimed year <small>optional</small></span>
+            <input id="verify-year" name="year" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="2015"></label>
+          <label class="field"><span>Claimed venue <small>optional</small></span>
+            <input id="verify-venue" name="venue" type="text" autocomplete="off" maxlength="500" placeholder="Nature"></label>
+        </div>
+        <div class="samples" id="verify-samples" role="group" aria-label="Fill in a sample citation">
+          <span class="samples__lead">Try a sample</span>
+        </div>
+        <div class="actions">
+          <button type="submit" class="button button--primary" id="verify-run">Verify citation</button>
+          <button type="reset" class="button" id="verify-clear">Clear</button>
+        </div>
+      </form>
+      <div class="output" id="verify-output" aria-live="polite"></div>
+    </section>
+
+    <section role="tabpanel" id="panel-search" aria-labelledby="tab-search" tabindex="0" hidden>
+      <form class="sheet" id="search-form" novalidate>
+        <label class="sheet__title" for="search-query">Search the literature</label>
+        <p class="sheet__hint" id="search-hint">Results come from OpenAlex, arXiv and Crossref. Open any paper to see what it cites and what cites it.</p>
+        <div class="searchbar">
+          <input id="search-query" name="query" type="search" autocomplete="off" maxlength="500" aria-describedby="search-hint" placeholder="Title words, a topic, or an author">
+          <label class="searchbar__limit"><span>Show</span>
+            <select id="search-limit" name="limit">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+            </select>
+          </label>
+          <button type="submit" class="button button--primary" id="search-run">Search</button>
+        </div>
+        <div class="samples" id="search-samples" role="group" aria-label="Run a sample search">
+          <span class="samples__lead">Try a sample</span>
+        </div>
+      </form>
+      <div class="output" id="graph-output" aria-live="polite"></div>
+      <div class="output" id="search-output" aria-live="polite"></div>
+    </section>
+
+    <section role="tabpanel" id="panel-history" aria-labelledby="tab-history" tabindex="0" hidden>
+      <div class="sheet sheet--plain">
+        <div class="sheet__head">
+          <div>
+            <h2 class="sheet__title">Saved audits</h2>
+            <p class="sheet__hint">Every audit is saved with its receipt in this app's own Anna storage. Nothing leaves your account.</p>
+          </div>
+          <button type="button" class="button button--danger" id="history-clear" hidden>Delete all</button>
+        </div>
+      </div>
+      <div class="output" id="history-output" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p>Checked against Crossref, OpenAlex, DataCite and arXiv. A verdict describes registry records, not whether a paper supports the claim it is cited for.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

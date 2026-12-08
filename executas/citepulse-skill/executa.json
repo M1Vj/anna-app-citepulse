@@ -1,0 +1,11 @@
+{
+  "slug": "citepulse-skill",
+  "name": "CitePulse Skill",
+  "version": "1.0.0",
+  "executa_type": "skill",
+  "description": "Teaches Anna when to check citations with CitePulse, which tool to call, and how to report verified, mismatched, missing and retracted references.",
+  "tool_id": "skill-dev-citepulse",
+  "content_file": "SKILL.md",
+  "enabled": false,
+  "_comment": "A skill has no process, so \"enabled\": false only stops `anna-app dev` from trying to start one. Publishing ignores the field."
+}

@@ -1,0 +1,13 @@
+{
+  "name": "citepulse-executa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CitePulse Executa plugin for Anna: JSON-RPC 2.0 over stdio.",
+  "license": "MIT",
+  "author": "M1Vj",
+  "type": "module",
+  "bin": "./dist/citepulse-plugin.mjs",
+  "main": "./dist/citepulse-plugin.mjs",
+  "files": ["dist", "manifest.json", "executa.json"],
+  "engines": { "node": ">=22" }
+}

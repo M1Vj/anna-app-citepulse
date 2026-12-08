@@ -1,0 +1,25 @@
+{
+  "slug": "citepulse",
+  "name": "CitePulse",
+  "version": "1.0.0",
+  "executa_type": "tool",
+  "description": "Checks citations, DOIs and retraction notices against Crossref, OpenAlex, DataCite and arXiv, and returns a SHA-256 receipt for every answer.",
+  "tool_id": "tool-dev-citepulse",
+  "type": "node",
+  "enabled": true,
+  "runtime": {
+    "requires": { "node": ">=22 <23" },
+    "fallback": "fail"
+  },
+  "distribution": {
+    "type": "binary",
+    "binary_artifacts": {
+      "darwin-arm64": { "path": "release/citepulse-{version}.tar.gz", "entrypoint": "bin/citepulse" },
+      "darwin-x86_64": { "path": "release/citepulse-{version}.tar.gz", "entrypoint": "bin/citepulse" },
+      "linux-x86_64": { "path": "release/citepulse-{version}.tar.gz", "entrypoint": "bin/citepulse" },
+      "linux-arm64": { "path": "release/citepulse-{version}.tar.gz", "entrypoint": "bin/citepulse" },
+      "windows-x86_64": { "path": "release/citepulse-{version}.tar.gz", "entrypoint": "bin/citepulse.cmd" },
+      "windows-arm64": { "path": "release/citepulse-{version}.tar.gz", "entrypoint": "bin/citepulse.cmd" }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+.anna-app-cli/
+.anna-app/
+.anna/
+executas/citepulse-node/dist/
+executas/citepulse-node/release/
+coverage/
+.env*
+.DS_Store
+*.log
+*.tmp
+*.swp
+*~

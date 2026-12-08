@@ -1,0 +1,10 @@
+{
+  "name": "CitePulse — Academic Citation, DOI & Retraction Auditor",
+  "slug": "citepulse",
+  "version": "1.0.0",
+  "category": "education",
+  "tagline": "Audit a bibliography for missing, mismatched and retracted citations. Export a SHA-256 receipt.",
+  "description": "CitePulse checks up to 25 references at once. Paste citations in APA, IEEE or Vancouver style, or enter bare DOIs. It compares records from Crossref, OpenAlex and DataCite and reports matching metadata, mismatches, missing records, retractions and incomplete checks. A missing record can reflect a typo or a gap in registry coverage.\n\nCheck one citation, search the literature with arXiv, OpenAlex and Crossref, or explore OpenAlex citation links. Successful results include a SHA-256 receipt with source coverage and a list of what was left untested. Export results as JSON, Markdown or BibTeX, or reopen an audit from Anna storage. To use CitePulse in chat, mention #citepulse.\n\nNo registry account or API key is required. CitePulse sends identifiers, titles, author names or search terms to public registries as needed for each lookup. MIT licensed.",
+  "homepage_url": "https://github.com/M1Vj/anna-app-citepulse",
+  "support_url": "https://github.com/M1Vj/anna-app-citepulse/issues"
+}

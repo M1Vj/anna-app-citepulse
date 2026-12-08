@@ -1,0 +1,32 @@
+{
+  "name": "anna-app-citepulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CitePulse for Anna: audit citations, DOIs and retractions against Crossref, OpenAlex, DataCite and arXiv.",
+  "license": "MIT",
+  "author": "M1Vj",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "anna-app dev",
+    "validate": "anna-app validate --strict",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:live": "CITEPULSE_LIVE=1 vitest run tests/plugin/live.spec.ts",
+    "set-tool-id": "node scripts/set-tool-id.mjs",
+    "check": "pnpm build && pnpm typecheck && pnpm validate && pnpm test"
+  },
+  "devDependencies": {
+    "@anna-ai/cli": "0.1.73",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.25.0",
+    "fast-xml-parser": "5.12.1",
+    "jsdom": "^31.0.1",
+    "typescript": "5.9.3",
+    "vitest": "^3.2.0"
+  }
+}
