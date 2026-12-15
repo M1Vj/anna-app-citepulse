@@ -43,6 +43,7 @@ describe("CitePulse workbench", () => {
     expect(page.$("tab-references").getAttribute("aria-selected")).toBe("true");
     expect(page.text("references-count")).toBe("Nothing pasted yet.");
     expect(harness.calls.byNs("tools.invoke")).toHaveLength(0);
+    page.click(page.buttonIn("references-samples", "Audit samples"));
     page.click(page.buttonIn("references-samples", "All five"));
     const sample = page.$<HTMLTextAreaElement>("references-text").value;
     expect(page.text("references-count")).toMatch(/^5 lines/);

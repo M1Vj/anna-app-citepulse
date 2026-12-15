@@ -1,10 +1,10 @@
 {
   "name": "CitePulse — Academic Citation, DOI & Retraction Auditor",
   "slug": "citepulse",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "education",
-  "tagline": "Audit a bibliography for missing, mismatched and retracted citations. Export a SHA-256 receipt.",
-  "description": "CitePulse checks up to 25 references at once. Paste citations in APA, IEEE or Vancouver style, or enter bare DOIs. It compares records from Crossref, OpenAlex and DataCite and reports matching metadata, mismatches, missing records, retractions and incomplete checks. A missing record can reflect a typo or a gap in registry coverage.\n\nCheck one citation, search the literature with arXiv, OpenAlex and Crossref, or explore OpenAlex citation links. Successful results include a SHA-256 receipt with source coverage and a list of what was left untested. Export results as JSON, Markdown or BibTeX, or reopen an audit from Anna storage. To use CitePulse in chat, mention #citepulse.\n\nNo registry account or API key is required. CitePulse sends identifiers, titles, author names or search terms to public registries as needed for each lookup. MIT licensed.",
+  "tagline": "Clean and deduplicate references offline for free. Check citations online when you choose.",
+  "description": "Paste up to 250 references or DOIs, choose how to split them and select Clean offline. Review repeats, compare entries that share a DOI and tick the lines to keep. Copy or download a clean bibliography, a renumbered list, unique DOI candidates or a JSON review log. Export before closing. Once the app loads, cleanup needs no AI, Anna energy or network. Local checks cannot confirm publication, metadata or retractions.\n\nFor an online check, select Audit references to send the original list (up to 25 entries) through Anna. You can also check one citation, search papers or explore citation links. These actions may use Anna energy. Tools send identifiers, titles, authors or search terms to public registries such as Crossref, OpenAlex, DataCite and arXiv. A missing record can reflect a gap in coverage.\n\nReview the SHA-256 receipt, export online results as JSON, Markdown or BibTeX, or reopen saved audits in Anna. Mention #citepulse in chat.",
   "homepage_url": "https://github.com/M1Vj/anna-app-citepulse",
   "support_url": "https://github.com/M1Vj/anna-app-citepulse/issues"
 }

@@ -78,12 +78,12 @@ export interface Page {
   buttonIn: (scope: string | Element, label: string) => HTMLButtonElement;
 }
 
-export function open(anna: Bridge | null): Page {
+export function open(anna: Bridge | null, connect?: () => Promise<Bridge | null>): Page {
   const dom = new JSDOM(html, { url: "https://anna.test/apps/citepulse/index.html", pretendToBeVisual: true });
   const { window } = dom;
   Object.defineProperty(window, "crypto", { value: globalThis.crypto, configurable: true });
   const document = window.document;
-  const app = startApp({ anna, document, window });
+  const app = startApp({ anna, connect, document, window });
   const $ = <T extends HTMLElement>(id: string) => {
     const node = document.getElementById(id);
     if (!node) throw new Error(`No element #${id}`);

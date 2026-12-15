@@ -1,6 +1,18 @@
 # CitePulse for Anna
 
-CitePulse audits bibliographies and single citations. Paste up to 25 references or check one DOI or title. It compares metadata from Crossref, OpenAlex and DataCite, and checks retraction evidence from Crossref and OpenAlex. Literature search also uses arXiv. The Executa needs no API keys.
+## Free offline cleanup
+
+1. Open **Reference list**. Paste up to 250 entries (60,000 characters total) or select **Cleanup example**. For wrapped entries, choose **At each list number** or **At blank lines**. The default treats each nonblank line as a separate entry.
+2. Select **Clean offline** or press Ctrl/⌘ + Enter. Check the source line numbers and tick the rows to keep. CitePulse removes common list markers, joins wrapped lines according to your choice and collapses whitespace. It leaves the source field intact.
+3. Choose plain or renumbered text, unique DOI candidates, or a JSON log of all rows and decisions. Select **Copy** or **Download**. If your window blocks either action, select the preview and copy it manually. Export before editing the input, changing the split setting or closing the window.
+
+Exact cleaned repeats and equivalent standalone DOI forms (bare, `doi:` or doi.org links, ignoring case) start unchecked. Different citation text sharing a DOI stays checked for comparison. DOI extraction recognizes common whole tokens, lowercases candidates and trims a final period, comma or semicolon. Unusual suffixes, punctuation and multiple identifiers need manual review. The DOI list can omit entries. No title similarity matching, metadata lookup, retraction check or receipt is implied.
+
+After the bundle loads, cleanup uses no AI, Anna energy, network, telemetry or persistent storage. It runs on demand. Opening the app itself may require connectivity. **Connect Anna** loads the host integration, including theme and incoming form data. Incoming requests and sample buttons only fill fields. Online actions can also connect on demand and may use Anna energy.
+
+## Optional online tools
+
+**Audit references** sends the original field (up to 25 entries) to the Anna tool. To check only your selection, copy its text export back into the input first. Online tools send lookup details to public registries. CitePulse compares metadata from Crossref, OpenAlex and DataCite, and checks retraction evidence from Crossref and OpenAlex. Literature search also uses arXiv. The Executa needs no registry API keys.
 
 | Executa tool | What it does |
 | --- | --- |
@@ -22,7 +34,7 @@ pnpm test:live
 pnpm dev
 ```
 
-`pnpm check` builds the Executa, typechecks, validates the Anna manifest and runs the offline suites. The live test checks one DOI over stdio. In the local harness, select **All five** and then **Audit references** to try the sample bibliography.
+`pnpm check` builds the Executa, typechecks, validates the Anna manifest and runs the offline suites. For just the workbench, run `pnpm exec vitest run tests/bundle --maxWorkers=1 --minWorkers=1`. The live test checks one DOI over stdio. In the local harness, select **All five** and then **Audit references** to try the online audit.
 
 `pnpm build` regenerates the plugin in `executas/citepulse-node/dist/` and the portable archive at `executas/citepulse-node/release/citepulse-1.0.0.tar.gz`. Git tracks the lockfile, generated protocol manifest and third-party notices. The archive includes the bundled Node.js entry point and launchers for Anna's shared Node 22 runtime on macOS, Linux and Windows.
 

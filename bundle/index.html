@@ -13,45 +13,105 @@
 
   <header class="masthead">
     <div class="masthead__name">
-      <img src="icon.svg" alt="" width="34" height="34">
-      <div>
-        <h1>CitePulse</h1>
-        <p>Citation, DOI &amp; retraction auditor</p>
-      </div>
+      <svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true">
+        <path fill="currentColor" d="M2 6Q12 4 21 10V40Q12 34 2 36ZM42 6Q32 4 23 10V40Q32 34 42 36Z"/>
+        <path d="M7 22h6l3-7 5 15 5-13 3 5h8" stroke="var(--sheet)" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      <h1>CitePulse</h1>
     </div>
-    <p class="masthead__status" id="status" role="status" data-state="pending">Connecting to Anna…</p>
+    <div class="connection">
+      <p class="masthead__status" id="status" role="status" data-state="offline">Local mode</p>
+      <button type="button" class="button button--quiet" id="connect">Connect Anna</button>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="CitePulse sections">
-    <button type="button" role="tab" id="tab-references" data-tab="references" aria-controls="panel-references" aria-selected="true">Reference list</button>
-    <button type="button" role="tab" id="tab-verify" data-tab="verify" aria-controls="panel-verify" aria-selected="false" tabindex="-1">Single citation</button>
-    <button type="button" role="tab" id="tab-search" data-tab="search" aria-controls="panel-search" aria-selected="false" tabindex="-1">Search &amp; graph</button>
-    <button type="button" role="tab" id="tab-history" data-tab="history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Saved audits</button>
+    <button type="button" role="tab" id="tab-references" data-tab="references" aria-controls="panel-references" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>Reference list</button>
+    <button type="button" role="tab" id="tab-verify" data-tab="verify" aria-controls="panel-verify" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10V6l-4-4H4v20h9M13 2v6h5M8 12h4m-4 4h2m3 1 3 3 6-7"/></svg>Single citation</button>
+    <button type="button" role="tab" id="tab-search" data-tab="search" aria-controls="panel-search" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search &amp; graph</button>
+    <button type="button" role="tab" id="tab-history" data-tab="history" aria-controls="panel-history" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5Z"/></svg>Saved audits</button>
   </nav>
 
   <main id="main">
     <section role="tabpanel" id="panel-references" aria-labelledby="tab-references" tabindex="0">
-      <form class="sheet" id="references-form" novalidate>
-        <label class="sheet__title" for="references-text">Paste a bibliography</label>
-        <p class="sheet__hint" id="references-hint">A numbered list, one reference per line, or entries separated by blank lines. APA, IEEE, Vancouver and bare DOIs are read. One audit covers up to 25 references.</p>
-        <textarea id="references-text" rows="8" spellcheck="false" autocomplete="off" aria-describedby="references-hint references-count"
-          placeholder="[1] LeCun, Y., Bengio, Y., &amp; Hinton, G. (2015). Deep learning. Nature, 521, 436–444. https://doi.org/10.1038/nature14539"></textarea>
-        <p class="sheet__count" id="references-count">Nothing pasted yet.</p>
-        <div class="samples" id="references-samples" role="group" aria-label="Add a sample reference">
-          <span class="samples__lead">Try a sample</span>
+      <form id="references-form" novalidate>
+        <h2 class="sheet__title">Clean up a bibliography</h2>
+        <p class="sheet__hint" id="references-hint">Paste up to 250 references or DOIs. Tidy the spacing, review duplicates and export your list.</p>
+        <div class="manuscript">
+          <div class="manuscript__bar">
+            <label for="references-text">Your references</label>
+            <p class="sheet__count" id="references-count">Nothing pasted yet.</p>
+          </div>
+          <textarea id="references-text" rows="6" spellcheck="false" autocomplete="off" aria-describedby="references-hint references-count"
+            placeholder="Paste your list here…"></textarea>
+        </div>
+        <div class="local-options">
+          <label>Split entries
+            <select id="local-layout">
+              <option value="lines">One per line</option>
+              <option value="numbered">At each list number</option>
+              <option value="blocks">At blank lines</option>
+            </select>
+          </label>
+          <button type="button" class="button button--quiet" id="references-clear">Clear</button>
         </div>
         <div class="actions">
-          <button type="submit" class="button button--primary" id="references-run">Audit references</button>
-          <button type="button" class="button" id="references-clear">Clear</button>
+          <button type="submit" class="button button--primary" id="local-run">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h11M3 19h7m3-2 3 3 6-8"/></svg>Clean offline</button>
+          <p class="local-badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+            Free · Stays on this device
+          </p>
         </div>
       </form>
+      <div class="output" id="local-output"></div>
+      <section class="online-option" aria-label="Optional online audit">
+        <button type="button" class="button" id="references-run" aria-describedby="audit-disclosure">Audit references</button>
+        <p id="audit-disclosure"><strong>Optional online check.</strong> Sends the original list (up to 25 references) to Anna for registry checks. Anna energy may apply.</p>
+      </section>
       <div class="output" id="references-output" aria-live="polite"></div>
+      <aside id="references-samples" aria-label="Example bibliographies">
+        <div class="index-tabs" role="group" aria-label="Browse examples">
+          <button type="button" aria-pressed="true" aria-controls="cleanup-card">Cleanup example</button>
+          <button type="button" aria-pressed="false" aria-controls="audit-card">Audit samples</button>
+        </div>
+        <div class="index-paper">
+          <svg class="clip" viewBox="0 0 32 76" aria-hidden="true">
+            <path d="M26 19V9C26-3 6-3 6 10v47c0 17 25 17 25 0V23M14 18v37c0 7 9 7 9 0V25"/>
+          </svg>
+          <section id="cleanup-card">
+            <h3>What gets kept?</h3>
+            <p class="card-note">Three entries stay. One repeat drops out.</p>
+            <ol class="proof">
+              <li><div>LeCun, Y., et al. (2015). Deep learning. <i>Nature</i>. <mark>10.1038/nature14539</mark></div>
+                <strong>Kept</strong></li>
+              <li><div><mark>10.1038/nature14539</mark><small>Same DOI, different text. Compare both.</small></div>
+                <strong>Kept</strong></li>
+              <li class="proof__repeat"><div><s>DOI: 10.1038/NATURE14539</s><small>Repeats the DOI on line 2.</small></div>
+                <strong>Excluded</strong></li>
+              <li><div>Watson, J. D., &amp; Crick, F. H. C. (1953). Molecular structure of nucleic acids…</div>
+                <strong>Kept</strong></li>
+            </ol>
+            <button type="button" class="button load-sample" id="load-cleanup">Try this example</button>
+          </section>
+          <section id="audit-card" hidden>
+            <h3>Audit samples</h3>
+            <p class="card-note">Load a citation to inspect it. Only “Audit references” sends your list to Anna.</p>
+            <div id="audit-samples"></div>
+          </section>
+          <p id="sample-lock" class="card-note" hidden>Clear your list to load an example.</p>
+        </div>
+      </aside>
     </section>
 
     <section role="tabpanel" id="panel-verify" aria-labelledby="tab-verify" tabindex="0" hidden>
       <form class="sheet" id="verify-form" novalidate>
         <p class="sheet__title" id="verify-title">Check one citation</p>
-        <p class="sheet__hint" id="verify-hint">Give a DOI, a title, or both. Add the author, year or venue you were told, and CitePulse compares each against the registry record.</p>
+        <p class="sheet__hint" id="verify-hint">Online · Give a DOI, a title, or both. CitePulse compares your details with registry records through Anna. Anna energy may apply.</p>
         <div class="fields" role="group" aria-labelledby="verify-title" aria-describedby="verify-hint">
           <label class="field field--wide"><span>DOI <small>or doi.org link</small></span>
             <input id="verify-doi" name="doi" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="500" placeholder="10.1038/nature14539"></label>
@@ -78,7 +138,7 @@
     <section role="tabpanel" id="panel-search" aria-labelledby="tab-search" tabindex="0" hidden>
       <form class="sheet" id="search-form" novalidate>
         <label class="sheet__title" for="search-query">Search the literature</label>
-        <p class="sheet__hint" id="search-hint">Results come from OpenAlex, arXiv and Crossref. Open any paper to see what it cites and what cites it.</p>
+        <p class="sheet__hint" id="search-hint">Online · Search OpenAlex, arXiv and Crossref through Anna. Explore a paper’s citation graph on demand. Anna energy may apply.</p>
         <div class="searchbar">
           <input id="search-query" name="query" type="search" autocomplete="off" maxlength="500" aria-describedby="search-hint" placeholder="Title words, a topic, or an author">
           <label class="searchbar__limit"><span>Show</span>
@@ -90,7 +150,7 @@
           </label>
           <button type="submit" class="button button--primary" id="search-run">Search</button>
         </div>
-        <div class="samples" id="search-samples" role="group" aria-label="Run a sample search">
+        <div class="samples" id="search-samples" role="group" aria-label="Fill a sample search">
           <span class="samples__lead">Try a sample</span>
         </div>
       </form>
@@ -103,7 +163,7 @@
         <div class="sheet__head">
           <div>
             <h2 class="sheet__title">Saved audits</h2>
-            <p class="sheet__hint">Every audit is saved with its receipt in this app's own Anna storage. Nothing leaves your account.</p>
+            <p class="sheet__hint">Online audits can be saved with receipts in Anna storage. Offline cleanup stays in this window.</p>
           </div>
           <button type="button" class="button button--danger" id="history-clear" hidden>Delete all</button>
         </div>
@@ -113,7 +173,7 @@
   </main>
 
   <footer class="colophon">
-    <p>Checked against Crossref, OpenAlex, DataCite and arXiv. A verdict describes registry records, not whether a paper supports the claim it is cited for.</p>
+    <p>Local cleanup checks text only. Online tools send lookup details to public registries. Read the paper to assess whether it supports a claim.</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

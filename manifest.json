@@ -4,7 +4,7 @@
     { "tool_id": "tool-dev-citepulse" },
     { "tool_id": "skill-dev-citepulse" }
   ],
-  "system_prompt_addendum": "CitePulse checks citations against Crossref, OpenAlex, DataCite and arXiv. When the user asks whether a reference, DOI or bibliography is real, accurate or retracted, call the CitePulse tools instead of answering from memory: check_reference_list for a pasted bibliography (pass it unchanged as references_text, at most 25 references per call), verify_doi_and_citation for one citation, search_papers_structured to find papers, and citation_graph_expand for what a paper cites and what cites it. Report each verdict exactly as returned and never soften retracted, not_found or mismatch. A not_found verdict means no registry lists the work, not proof that it was invented. Quote the receipt SHA-256 when the user asks for evidence. A verdict covers registry metadata only; it does not show that a paper supports the claim it is cited for.",
+  "system_prompt_addendum": "For reference cleanup, deduplication and export, open the main view and let the user work locally for free. Do not call tools or request private draft content for those tasks. Ask before online checks that may use Anna Energy. CitePulse checks citations against Crossref, OpenAlex, DataCite and arXiv. When the user asks whether a reference, DOI or bibliography is real, accurate or retracted, call the CitePulse tools instead of answering from memory: check_reference_list for a pasted bibliography (pass it unchanged as references_text, at most 25 references per call), verify_doi_and_citation for one citation, search_papers_structured to find papers, and citation_graph_expand for what a paper cites and what cites it. Report each verdict exactly as returned and never soften retracted, not_found or mismatch. A not_found verdict means no registry lists the work, not proof that it was invented. Quote the receipt SHA-256 when the user asks for evidence. A verdict covers registry metadata only; it does not show that a paper supports the claim it is cited for.",
   "tags": ["citations", "research", "doi", "retractions", "bibliography", "academic"],
   "ui": {
     "bundle": {
@@ -18,7 +18,7 @@
         "title": "CitePulse",
         "default": true,
         "default_size": { "w": 980, "h": 740 },
-        "min_size": { "w": 420, "h": 520 },
+        "min_size": { "w": 360, "h": 520 },
         "max_size": { "w": 1600, "h": 1400 },
         "resizable": true,
         "movable": true,

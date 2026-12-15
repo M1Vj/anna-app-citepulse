@@ -1,3 +1,4 @@
+import { cleanReferences, exportCleanup, MAX_TEXT } from "./cleanup.js";
 import { fileName, FORMATS } from "./exporters.js";
 import { createHistory } from "./history.js";
 import { createHost, toHostError } from "./host.js";
@@ -18,7 +19,6 @@ const OUTPUT_OF_TOOL = {
   search_papers_structured: "search-output",
   citation_graph_expand: "graph-output",
 };
-const MAX_TEXT = 60_000;
 const GRAPH_LIMIT = 10;
 const number = new Intl.NumberFormat("en");
 
@@ -33,10 +33,10 @@ const number = new Intl.NumberFormat("en");
  * @property {(listener: (payload: unknown) => void) => void} [onThemeChange]
  */
 
-/** @param {{anna?: AnnaBridge | null, document?: Document, window?: Window & typeof globalThis}} [options] */
-export function startApp({ anna = null, document: doc = globalThis.document, window: win = globalThis.window } = {}) {
-  const host = createHost(anna);
-  const history = createHistory(host);
+/** @param {{anna?: AnnaBridge | null, connect?: () => Promise<AnnaBridge | null>, document?: Document, window?: Window & typeof globalThis}} [options] */
+export function startApp({ anna = null, connect, document: doc = globalThis.document, window: win = globalThis.window } = {}) {
+  let host = createHost(anna);
+  let history = createHistory(host);
   const $ = (id) => doc.getElementById(id);
   const runs = {};
   let toastTimer;
@@ -68,18 +68,19 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
       await win.navigator.clipboard.writeText(text);
       done = true;
     } catch {
+      const area = h("textarea", { class: "offscreen", readonly: true, "aria-hidden": "true" });
       try {
-        const area = h("textarea", { class: "offscreen", readonly: true, "aria-hidden": "true" });
         area.value = text;
         doc.body.append(area);
         area.select();
         done = doc.execCommand("copy");
-        area.remove();
       } catch {
         done = false;
+      } finally {
+        area.remove();
       }
     }
-    toast(done ? `${what} copied.` : "Copying is blocked in this window. Open Export and select the text instead.");
+    toast(done ? `${what} copied.` : "Copying is blocked in this window. Select the text and copy it manually.");
     return done;
   }
 
@@ -112,6 +113,8 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
       note.textContent = `${pending} ${Math.round((Date.now() - started) / 1000)} s`;
     }, 1000);
     try {
+      if (!host.connected) await ensureConnected();
+      if (!current()) return;
       const value = await work();
       return current() ? value : undefined;
     } catch (failure) {
@@ -238,6 +241,21 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
 
   // ── Receipt and export ─────────────────────────────────────────────────────
 
+  function downloadText(value, mime, name) {
+    let url, link;
+    try {
+      url = win.URL.createObjectURL(new win.Blob([value], { type: mime }));
+      link = h("a", { href: url, download: name, class: "offscreen" });
+      doc.body.append(link);
+      link.click();
+    } catch {
+      toast("Downloads are blocked in this window. Copy the text instead.");
+    } finally {
+      link?.remove();
+      if (url) win.setTimeout(() => win.URL.revokeObjectURL(url), 1000);
+    }
+  }
+
   function exportPanel(record) {
     const area = h("textarea", { class: "export__text mono", readonly: true, rows: 10, spellcheck: "false", "aria-label": "Export preview" });
     const panel = h("div", { class: "export", hidden: true });
@@ -249,16 +267,7 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
       for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.format === id));
     }
     function download() {
-      try {
-        const url = win.URL.createObjectURL(new win.Blob([area.value], { type: FORMATS[format].mime }));
-        const link = h("a", { href: url, download: fileName(record, format), class: "offscreen" });
-        doc.body.append(link);
-        link.click();
-        link.remove();
-        win.setTimeout(() => win.URL.revokeObjectURL(url), 1000);
-      } catch {
-        toast("Downloads are blocked in this window. Copy the text instead.");
-      }
+      downloadText(area.value, FORMATS[format].mime, fileName(record, format));
     }
     panel.append(
       h("div", { class: "export__bar", role: "group", "aria-label": "Export format" }, tabs),
@@ -404,27 +413,108 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
   // ── Actions ────────────────────────────────────────────────────────────────
 
   function describeText() {
+    $("local-output").replaceChildren();
     const value = $("references-text").value;
-    const lines = value.split("\n").filter((line) => line.trim()).length;
+    $("sample-lock").hidden = !value;
+    for (const control of $("references-samples").querySelectorAll(".load-sample")) control.disabled = !!value;
+    const lines = value.length > MAX_TEXT ? 0 : value.split("\n").filter((line) => line.trim()).length;
     const count = $("references-count");
     count.dataset.state = value.length > MAX_TEXT ? "over" : "";
-    count.textContent = !value.trim() ? "Nothing pasted yet."
-      : value.length > MAX_TEXT ? `${number.format(value.length)} characters. The limit is ${number.format(MAX_TEXT)}; split the list.`
+    count.textContent = value.length > MAX_TEXT ? `${number.format(value.length)} characters. Split the list at ${number.format(MAX_TEXT)}.`
+      : !value.trim() ? "Nothing pasted yet."
         : `${lines} ${lines === 1 ? "line" : "lines"} · ${number.format(value.length)} characters`;
+  }
+
+  function cleanOffline() {
+    const output = $("local-output");
+    const { error, rows } = cleanReferences($("references-text").value, $("local-layout").value);
+    if (error) {
+      output.replaceChildren(h("p", { class: "notice notice--error", role: "alert" }, error));
+      $("references-text").focus();
+      return;
+    }
+    const heading = h("h2", { class: "output__title", tabindex: "-1" }, "Review your list");
+    const count = h("p", { class: "local-count", role: "status" });
+    const format = h("select", { id: "local-format", onchange: refresh },
+      h("option", { value: "plain" }, "Bibliography · TXT"),
+      h("option", { value: "numbered" }, "Renumbered · TXT"),
+      h("option", { value: "dois" }, "Unique DOI candidates · TXT"),
+      h("option", { value: "review" }, "All rows & decisions · JSON"));
+    const area = h("textarea", { id: "local-preview", rows: 5, readonly: true, spellcheck: "false", "aria-label": "Local export preview" });
+    const copyText = button("Copy", async () => {
+      if (!await copy(area.value, "Export")) {
+        area.focus();
+        area.select();
+      }
+    }, { id: "local-copy", class: "button button--primary" });
+    const download = button("Download", () => {
+      const json = format.value === "review";
+      downloadText(area.value, json ? "application/json" : "text/plain", "citepulse-" + format.value + (json ? ".json" : ".txt"));
+    }, { id: "local-download", class: "button" });
+    function refresh() {
+      const kept = rows.filter((row) => row.keep).length;
+      count.textContent = kept + " of " + rows.length + " kept · " + (rows.length - kept) + " excluded";
+      area.value = exportCleanup(rows, format.value);
+      area.placeholder = format.value === "dois" ? "No DOI candidates in the selected rows." : "Select at least one row to export.";
+      copyText.disabled = download.disabled = !area.value;
+    }
+    const originals = new Set(rows.map((row) => row.duplicate).filter(Boolean));
+    const compare = h("input", { id: "local-compare", type: "checkbox" });
+    const list = h("ol", { class: "local-rows", "aria-label": "Choose entries to keep", tabindex: "0" }, rows.map((row) => {
+      const detail = "local-row-" + row.line;
+      const check = h("input", { type: "checkbox", checked: row.keep, "aria-label": "Keep line " + row.line, "aria-describedby": detail });
+      check.addEventListener("change", () => {
+        row.keep = check.checked;
+        refresh();
+      });
+      const note = row.duplicate ? "Repeat of line " + row.duplicate
+        : row.sharedWith ? "Same DOI as line " + row.sharedWith + " · compare wording" : row.note;
+      const related = row.duplicate || row.sharedWith || originals.has(row.line);
+      return h("li", { "data-related": Boolean(related) }, h("label", null, check, h("span", { id: detail },
+        h("strong", null, "Line " + row.line),
+        note && h("small", { class: note === "No DOI detected" ? "local-neutral" : "" }, note),
+        h("span", { class: "local-citation" }, row.text))));
+    }));
+    compare.addEventListener("change", () => {
+      list.classList.toggle("local-rows--compare", compare.checked);
+      list.scrollTop = 0;
+    });
+    const relatedCount = list.querySelectorAll("[data-related]").length;
+    output.replaceChildren(h("section", { class: "sheet" },
+      h("div", { class: "local-options" }, heading, count),
+      h("p", { class: "sheet__hint" }, "Checked rows go into the list. Repeats start unchecked. Compare shared DOIs before removing anything. No records or retractions were checked."),
+      relatedCount > 0 && relatedCount < rows.length && h("label", { class: "local-filter" }, compare,
+        "Show only repeats and shared DOIs (" + relatedCount + " rows). Filtering leaves the export unchanged."),
+      list,
+      h("div", { class: "local-options" }, h("label", null, "Export ", format),
+        h("div", { class: "tools" }, copyText, download)),
+      area,
+      h("p", { class: "sheet__hint" }, "Your original stays in the editor. Export before closing this window or changing the input.")));
+    refresh();
+    heading.focus();
   }
 
   async function auditReferences() {
     const output = $("references-output");
     const text = $("references-text").value;
-    if (!text.trim()) {
-      output.replaceChildren(problem({ code: "INVALID_INPUT", message: "Paste at least one reference, or add a sample." }));
+    if (text.length > MAX_TEXT || !text.trim()) {
+      const message = text.length > MAX_TEXT ? "Split the list into batches of up to 60,000 characters." : "Paste at least one reference, or add a sample.";
+      output.replaceChildren(problem({ code: "INVALID_INPUT", message }));
       $("references-text").focus();
       return;
     }
     const record = await run("references", {
       trigger: $("references-run"), output, retry: () => void auditReferences(),
       pending: "Checking each reference against Crossref, OpenAlex and DataCite…",
-      work: () => host.invoke("check_reference_list", { references_text: text }),
+      work: () => {
+        // The local editor stays usable during the handshake. Never send a discarded draft.
+        if ($("references-text").value !== text) {
+          output.replaceChildren();
+          toast("The list changed while connecting. Select Audit references again to check the new list.");
+          return;
+        }
+        return host.invoke("check_reference_list", { references_text: text });
+      },
     });
     if (record) show(record, { autosave: "now" });
   }
@@ -529,7 +619,7 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
     const clear = $("history-clear");
     if (!host.connected) {
       clear.hidden = true;
-      output.replaceChildren(h("p", { class: "empty" }, "History is kept in Anna storage. Open CitePulse from your Anna dashboard to see saved audits."));
+      output.replaceChildren(h("p", { class: "empty" }, "Select Connect Anna to load your saved audits. Offline lists stay in this window."));
       return;
     }
     let items;
@@ -590,23 +680,24 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
   function applyPayload(payload) {
     if (!payload || typeof payload !== "object") return;
     const string = (key) => (typeof payload[key] === "string" && payload[key].trim() ? payload[key].slice(0, MAX_TEXT) : undefined);
-    const auto = payload.auto_run === true;
     if (string("references_text")) {
-      $("references-text").value = string("references_text");
+      if ($("references-text").value || payload.references_text.length > MAX_TEXT) {
+        toast("Incoming list skipped. Clear the current list first and use at most 60,000 characters.");
+        return;
+      }
+      $("references-text").value = payload.references_text;
       describeText();
       showTab("references");
-      if (auto) void auditReferences();
     } else if (string("doi") || string("title")) {
       fillClaim({
         doi: string("doi"), title: string("title"), venue: string("venue"),
         authors: Array.isArray(payload.authors) ? payload.authors.filter((name) => typeof name === "string") : string("authors"),
         year: typeof payload.year === "number" || typeof payload.year === "string" ? payload.year : undefined,
-      }, { run: auto });
+      });
     } else if (string("query")) {
       $("search-query").value = string("query").slice(0, 500);
       showTab("search");
-      if (auto) void search();
-    } else if (TABS.includes(payload.tab)) showTab(payload.tab);
+    } else if (TABS.includes(payload.tab) && payload.tab !== "history") showTab(payload.tab);
   }
 
   function applyTheme(theme) {
@@ -615,34 +706,54 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
   }
 
   const sample = (label, hint, onclick) => button(label, onclick, { class: "chip", title: hint });
-  $("references-samples").append(
-    REFERENCE_SAMPLES.map((item) => sample(item.label, item.hint, () => {
-      const area = $("references-text");
-      if (!area.value.includes(item.text)) area.value = `${area.value.trimEnd()}${area.value.trim() ? "\n" : ""}${item.text}\n`;
-      describeText();
-    })),
-    sample("All five", "Load every sample at once.", () => {
-      $("references-text").value = `${REFERENCE_SAMPLES.map((item, index) => `[${index + 1}] ${item.text}`).join("\n")}\n`;
-      describeText();
-    }));
-  $("verify-samples").append(CLAIM_SAMPLES.map((item) => sample(item.label, "Fill the form with this citation.", () => fillClaim(item.claim))));
-  $("search-samples").append(SEARCH_SAMPLES.map((query) => sample(query, "Run this search.", () => {
+  function loadSample(items, numbered = false) {
+    const area = $("references-text");
+    if (area.value) return;
+    const layout = $("local-layout").value;
+    const lines = items.map((item, index) => numbered || layout === "numbered" ? "[" + (index + 1) + "] " + item : item);
+    area.value = lines.join(layout === "blocks" ? "\n\n" : "\n");
+    $("references-output").replaceChildren();
+    describeText();
+    area.focus();
+  }
+  const indexTabs = $("references-samples").querySelectorAll(".index-tabs button");
+  for (const control of indexTabs) {
+    control.addEventListener("click", () => {
+      for (const tab of indexTabs) {
+        tab.setAttribute("aria-pressed", String(tab === control));
+        $(tab.getAttribute("aria-controls")).hidden = tab !== control;
+      }
+    });
+  }
+  $("load-cleanup").addEventListener("click", () => {
+    loadSample([REFERENCE_SAMPLES[0].text, "10.1038/nature14539", "DOI: 10.1038/NATURE14539", REFERENCE_SAMPLES[4].text]);
+  });
+  $("audit-samples").append(
+    ...REFERENCE_SAMPLES.map((item) => h("div", null,
+      button(item.label, () => loadSample([item.text]), { class: "load-sample", "aria-describedby": "hint-" + item.id }),
+      h("small", { id: "hint-" + item.id }, item.hint))),
+    button("All five", () => loadSample(REFERENCE_SAMPLES.map((item) => item.text), true),
+      { class: "button load-sample", "aria-label": "Load all five audit samples" }));
+  $("verify-samples").append(...CLAIM_SAMPLES.map((item) => sample(item.label, "Fill the form with this citation.", () => fillClaim(item.claim))));
+  $("search-samples").append(...SEARCH_SAMPLES.map((query) => sample(query, "Fill in this search.", () => {
     $("search-query").value = query;
-    void search();
+    $("search-query").focus();
   })));
 
   const submit = (id, action) => $(id).addEventListener("submit", (event) => {
     event.preventDefault();
     void action();
   });
-  submit("references-form", auditReferences);
+  submit("references-form", cleanOffline);
+  $("references-run").addEventListener("click", () => void auditReferences());
+  $("local-layout").addEventListener("change", describeText);
   submit("verify-form", verifyClaim);
   submit("search-form", search);
   $("references-text").addEventListener("input", describeText);
   $("references-text").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      void auditReferences();
+      cleanOffline();
     }
   });
   $("references-clear").addEventListener("click", () => {
@@ -687,17 +798,55 @@ export function startApp({ anna = null, document: doc = globalThis.document, win
   }
 
   const status = $("status");
-  status.dataset.state = host.connected ? "online" : "offline";
-  status.textContent = host.connected ? "Connected to Anna" : "Preview: not connected to Anna";
-  applyTheme(anna?.theme);
-  try {
-    anna?.onThemeChange?.((change) => applyTheme(change?.theme ?? change));
-    anna?.on?.("entry_payload", applyPayload);
-  } catch {
-    // Older SDK builds lack these hooks; the app works without live theme or payload updates.
+  const connectButton = $("connect");
+  let connecting;
+  function bindAnna(bridge, applyInitial) {
+    status.dataset.state = "online";
+    status.textContent = "Connected to Anna";
+    connectButton.hidden = true;
+    applyTheme(bridge.theme);
+    try {
+      bridge.onThemeChange?.((change) => applyTheme(change?.theme ?? change));
+      bridge.on?.("entry_payload", applyPayload);
+    } catch {
+      // Older SDK builds lack these hooks.
+    }
+    if (applyInitial) applyPayload(bridge.entryPayload);
   }
+  async function ensureConnected(applyInitial = false) {
+    if (host.connected || !connect) return;
+    if (connecting) return connecting;
+    connectButton.disabled = true;
+    status.textContent = "Connecting to Anna…";
+    let timeout;
+    try {
+      connecting = Promise.race([
+        connect(),
+        new Promise((resolve) => { timeout = win.setTimeout(() => resolve(null), 10000); }),
+      ]).catch(() => null).then((bridge) => {
+        if (!bridge) return;
+        host = createHost(bridge);
+        history = createHistory(host);
+        bindAnna(bridge, applyInitial);
+      });
+      await connecting;
+    } catch {
+      // The online action will report a disconnected host. Cleanup stays usable.
+    } finally {
+      win.clearTimeout(timeout);
+      connecting = undefined;
+      connectButton.disabled = false;
+      if (!host.connected) status.textContent = "Anna unavailable · Local mode";
+    }
+  }
+  connectButton.hidden = !connect;
+  connectButton.addEventListener("click", async () => {
+    await ensureConnected(true);
+    if (host.connected && !$("panel-history").hidden) await renderHistory();
+  });
+  applyTheme();
   describeText();
-  applyPayload(anna?.entryPayload);
+  if (anna) bindAnna(anna, true);
 
-  return { host, history, showTab, applyPayload };
+  return { get host() { return host; }, get history() { return history; }, showTab, applyPayload };
 }
